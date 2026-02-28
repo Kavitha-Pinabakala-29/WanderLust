@@ -1,0 +1,6 @@
+.env
+node_modules/
+#for macOS system files(because it creates .DS_Store files in every folder which are not needed in git)
+# **/.DS_Store 
+# for windows system files(because it creates Thumbs.db files in every folder which are not needed in git)
+# **/Thumbs.db 

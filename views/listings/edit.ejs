@@ -1,0 +1,109 @@
+<% layout("/layouts/boilerplate")%>
+<div class="row mt-3"> <!-- (mt->margin from top) -->
+    <div class="col-8 offset-2">
+    <h3>Edit this Listing</h3>
+    <form method="POST" action="/listings/<%= listing._id %>?_method=PUT" novalidate class="needs-validation" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label for="title" class="form-label">Title</label>
+            <input name="listing[title]" value="<%= listing.title %>" type="text" class="form-control" required/>
+            <div class="valid-feedback">Title looks good!</div>
+        </div>
+        <div class="mb-3">
+             <label for="description" class="form-label">Description</label>
+            <textarea name="listing[description]" class="form-control" required><%= listing.description %></textarea>
+            <div class="invalid-feedback">Please enter a short description</div>
+        </div>
+        <div class="mb-3">
+            Original Listing Image: <br/>
+            <img src="<%= originalImageUrl %>"/>
+        </div>
+        <div class="mb-3">
+             <label for="image" class="form-label">Upload New Image</label>
+            <input name="listing[image]" type="file" class="form-control"/>
+        </div>
+        <div class="row">
+        <div class="mb-3 col-md-4">
+             <label for="price" class="form-label">Price</label>
+            <input name="listing[price]" value="<%= listing.price %>" type="number" class="form-control" required/>
+            <div class="invalid-feedback">Price should be valid</div>
+        </div>
+        <div class="mb-3 col-md-8">
+             <label for="country" class="form-label">Country</label>
+            <input name="listing[country]" value="<%= listing.country %>" type="text" class="form-control" required/>
+            <div class="invalid-feedback">Country name should be valid</div>
+        </div>
+        </div>
+        <div class="mb-3">
+            <label for="location" class="form-label">Location</label>
+            <input name="listing[location]" value="<%= listing.location %>" type="text" class="form-control" required/>
+            <div class="invalid-feedback">Location should be valid</div>
+        </div>
+        <button class="btn btn-dark edit-btn mt-3">Edit</button>
+        <br/><br/>
+        <h4>Location Preview</h4>
+        <div 
+            id="map"
+            style="height: 400px;"
+            data-coords='<%- JSON.stringify(listing.geometry.coordinates) %>'
+            data-title="<%= listing.title %>">
+        </div>
+    </form>
+    </div>
+</div>
+<script src="/js/map.js"></script>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+let map, marker;
+
+// initialize map with existing listing coords
+const mapDiv = document.getElementById("map");
+const initialCoords = JSON.parse(mapDiv.dataset.coords);
+const title = mapDiv.dataset.title;
+
+let lat = initialCoords[1];
+let lon = initialCoords[0];
+
+// init map
+map = L.map("map").setView([lat, lon], 12);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap contributors"
+}).addTo(map);
+
+// add marker
+marker = L.marker([lat, lon]).addTo(map).bindPopup(title).openPopup();
+
+// function to update map dynamically
+async function updateMap() {
+    const location = document.querySelector("input[name='listing[location]']").value;
+    const country = document.querySelector("input[name='listing[country]']").value;
+
+    if (!location || !country) return;
+
+    const fullLocation = `${location}, ${country}`;
+
+    try {
+        const res = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fullLocation)}`,
+            { headers: { "User-Agent": "WanderLust-App" } }
+        );
+
+        const data = await res.json();
+        if (!data.length) return;
+
+        const newLat = parseFloat(data[0].lat);
+        const newLon = parseFloat(data[0].lon);
+
+        // move map and marker
+        map.setView([newLat, newLon], 12);
+        marker.setLatLng([newLat, newLon]);
+
+    } catch (err) {
+        console.error("Error updating map:", err);
+    }
+}
+
+// listen to **input events** (more responsive than 'change')
+document.querySelector("input[name='listing[location]']").addEventListener("input", updateMap);
+document.querySelector("input[name='listing[country]']").addEventListener("input", updateMap);
+</script>
